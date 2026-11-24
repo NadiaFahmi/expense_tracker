@@ -1,104 +1,99 @@
-
 import pytest
 
-from services.tracker import ExpenseTracker
 from model.transaction import Transaction
+from services.tracker import ExpenseTracker
+
 
 @pytest.fixture
-def t1():
-    return Transaction("income", 500, "Salary", transaction_date="2026-10-05")
+def salary_nov():
+    return Transaction("income", 10000, "Salary", transaction_date="2026-11-01")
+
+
 @pytest.fixture
-def t2():
-    return Transaction("expense", 500, "Food",transaction_date="2026-11-22")
-@pytest.fixture
-def t3():
-    return Transaction("income", 1500, "Gift", transaction_date="2026-11-23")
-@pytest.fixture
-def t4():
-    return Transaction("expense", 80, "Other", other_label="Gym", transaction_date="2026-11-12")
-@pytest.fixture
-def t5():
-    return Transaction("expense", 30, "Other", other_label="Gym", transaction_date="2026-11-15")
-
-def test_add_transaction(t1,t2):
-    tracker = ExpenseTracker([t1,t2])
-
-    assert len(tracker.transactions) == 2
-    assert tracker.transactions[0] == t1
-    assert tracker.transactions[1] == t2
-
-def test_add_traker(t1):
-    tracker = ExpenseTracker([t1])
-    tracker2= ExpenseTracker()
-    assert len(tracker.transactions) == 1
-    assert len(tracker2.transactions) == 0
-
-def test_empty_tracker():
-    tracker = ExpenseTracker()
-    assert tracker.transactions == []
-
-def test_add_transaction_increases_count(t1,t2):
-    tracker = ExpenseTracker([t1])
-    before = len(tracker.transactions)
-    tracker.add_transaction(t2)
-    assert len(tracker.transactions) == before + 1
-
-def test_remove_returns_removed_transaction(t1,t2):
-    tracker = ExpenseTracker([t1,t2])
-    tracker.remove_transaction(t1.id)
-    assert len(tracker.transactions) == 1
-    assert t1 not in tracker.transactions
-
-def test_remove_transaction_not_found(t1,t2):
-    tracker = ExpenseTracker([t1,t2])
-    with pytest.raises(ValueError, match="transaction id not found"):
-        tracker.remove_transaction("wrong id")
-
-def test_new_transaction_first(t1,t2):
-    tracker = ExpenseTracker([t1,t2])
-    t3=Transaction("income", 1000, "Salary",transaction_date="2026-11-23")
-    tracker.add_transaction(t3)
-    sorted_transactions = sorted(tracker.transactions, key=lambda t: t.date, reverse=True)
-    assert len(sorted_transactions) == 3
-    assert sorted_transactions[0] == t3
-
-def test_year_month(t1,t2,t3):
-    tracker = ExpenseTracker([t1,t2,t3])
-    result = tracker.for_month(2026,11)
-    assert len(result) == 2
-    assert t1 not in result
-
-def test_total_income_ignores_other_months(t1,t2,t3,t4,t5):
-    tracker = ExpenseTracker([t1,t2,t3,t4,t5])
-    result = tracker.total_income(2026,11)
-    assert result == 1500
-
-def test_total_expense_ignores_other_months(t1,t2,t3,t4,t5):
-    tracker = ExpenseTracker([t1, t2, t3,t4,t5])
-    result = tracker.total_expense(2026, 11)
-
-    assert result == 610
-
-def test_balance(t1,t2,t3,t4,t5):
-    tracker = ExpenseTracker([t1,t2,t3,t4,t5])
-    expense = tracker.total_expense(2026, 11)
-    income= tracker.total_income(2026, 11)
-    result = tracker.balance(2026, 11)
-    assert result == income - expense
-    assert result == 890
-
-def test_balance_zero():
-    tracker = ExpenseTracker([])
-    result = tracker.balance(2026, 12)
-    assert result == 0
-
-def test_expense_by_category(t2,t3,t4,t5):
-    tracker = ExpenseTracker([t2,t3,t4,t5])
-    result = tracker.expense_by_category(2026,11)
-    assert len(result) == 2
-    assert result=={
-        "Gym":110,
-        "Food":500
-    }
+def tracker(salary_nov):
+    """November: 10,000 income, 510 spent. October: 9,000 income, 500 spent."""
+    return ExpenseTracker([
+        salary_nov,
+        Transaction("expense", 300, "Food", transaction_date="2026-11-05"),
+        Transaction("expense", 150, "Food", transaction_date="2026-11-20"),
+        Transaction("expense", 60, "Other", other_label="Coffee",
+                    transaction_date="2026-11-12"),
+        Transaction("income", 9000, "Salary", transaction_date="2026-10-01"),
+        Transaction("expense", 500, "Bills", transaction_date="2026-10-15"),
+    ])
 
 
+# --- creating and changing -------------------------------------------------
+
+def test_new_tracker_is_empty():
+    assert len(ExpenseTracker()) == 0
+
+
+def test_two_trackers_do_not_share_a_list(salary_nov):
+    a = ExpenseTracker()
+    b = ExpenseTracker()
+    a.add(salary_nov)
+    assert len(a) == 1
+    assert len(b) == 0
+
+
+def test_add_increases_count(tracker):
+    before = len(tracker)
+    tracker.add(Transaction("expense", 20, "Transport", transaction_date="2026-11-21"))
+    assert len(tracker) == before + 1
+
+
+def test_remove_returns_the_transaction(tracker, salary_nov):
+    removed = tracker.remove(salary_nov.id)
+    assert removed is salary_nov
+    assert salary_nov not in tracker.transactions
+
+
+def test_remove_unknown_id_raises(tracker):
+    before = len(tracker)
+    with pytest.raises(ValueError, match="not found"):
+        tracker.remove("no-such-id")
+    assert len(tracker) == before
+
+
+# --- ordering and filtering ------------------------------------------------
+
+def test_newest_first(tracker):
+    dates = [t.date for t in tracker.newest_first()]
+    assert dates == sorted(dates, reverse=True)
+    assert dates[0] == "2026-11-20"
+
+
+def test_newest_first_does_not_change_original(tracker):
+    original = list(tracker.transactions)
+    tracker.newest_first()
+    assert tracker.transactions == original
+
+
+def test_for_month_returns_only_that_month(tracker):
+    november = tracker.for_month(2026, 11)
+    assert len(november) == 4
+    assert all(t.date.startswith("2026-11") for t in november)
+
+
+# --- totals ----------------------------------------------------------------
+
+def test_monthly_totals(tracker):
+    assert tracker.total_income(2026, 11) == 10000
+    assert tracker.total_expenses(2026, 11) == 510
+    assert tracker.balance(2026, 11) == 9490
+
+
+def test_other_month_is_separate(tracker):
+    assert tracker.balance(2026, 10) == 8500
+
+
+def test_expenses_by_category(tracker):
+    assert tracker.expenses_by_category(2026, 11) == {"Food": 450, "Coffee": 60}
+
+
+def test_empty_month(tracker):
+    assert tracker.total_income(2026, 12) == 0
+    assert tracker.total_expenses(2026, 12) == 0
+    assert tracker.balance(2026, 12) == 0
+    assert tracker.expenses_by_category(2026, 12) == {}
