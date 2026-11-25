@@ -4,9 +4,15 @@ from model.transaction import Transaction
 from services.tracker import ExpenseTracker
 
 
+def make(kind, amount, category, date, **extra):
+    """Create a test transaction in the main pot."""
+    return Transaction(kind, amount, category, transaction_date=date,
+                       budget_id="pot_main", **extra)
+
+
 @pytest.fixture
 def salary_nov():
-    return Transaction("income", 10000, "Salary", transaction_date="2026-11-01")
+    return make("income", 10000, "Salary", "2026-11-01")
 
 
 @pytest.fixture
@@ -14,12 +20,11 @@ def tracker(salary_nov):
     """November: 10,000 income, 510 spent. October: 9,000 income, 500 spent."""
     return ExpenseTracker([
         salary_nov,
-        Transaction("expense", 300, "Food", transaction_date="2026-11-05"),
-        Transaction("expense", 150, "Food", transaction_date="2026-11-20"),
-        Transaction("expense", 60, "Other", other_label="Coffee",
-                    transaction_date="2026-11-12"),
-        Transaction("income", 9000, "Salary", transaction_date="2026-10-01"),
-        Transaction("expense", 500, "Bills", transaction_date="2026-10-15"),
+        make("expense", 300, "Food", "2026-11-05"),
+        make("expense", 150, "Food", "2026-11-20"),
+        make("expense", 60, "Other", "2026-11-12", other_label="Coffee"),
+        make("income", 9000, "Salary", "2026-10-01"),
+        make("expense", 500, "Bills", "2026-10-15"),
     ])
 
 
@@ -39,7 +44,7 @@ def test_two_trackers_do_not_share_a_list(salary_nov):
 
 def test_add_increases_count(tracker):
     before = len(tracker)
-    tracker.add(Transaction("expense", 20, "Transport", transaction_date="2026-11-21"))
+    tracker.add(make("expense", 20, "Transport", "2026-11-21"))
     assert len(tracker) == before + 1
 
 
