@@ -26,6 +26,12 @@ def test_budget_empty_name_raises(bad_name):
     with pytest.raises(ValueError, match="Budget name cannot be empty."):
         Budget(bad_name, 5000)
 
+def test_limit_validated_when_set_later():
+    b = Budget("Food", 3000)
+    with pytest.raises(ValueError, match="Limit must be positive"):
+        b.limit = -5
+    assert b.limit == 3000                     # the old value is kept
+
 @pytest.mark.parametrize("bad_limit", [0, -50])
 def test_budget_non_positive_limit_raises(bad_limit):
     with pytest.raises(ValueError, match="Limit must be positive."):
@@ -46,6 +52,7 @@ def test_budget_status_levels(budget,spent,expected):
     assert budget.status(spent) == expected
 
 
+
 def test_no_limit_behavior():
     no_limit = Budget("Food")
     assert no_limit.has_limit is False
@@ -53,9 +60,21 @@ def test_no_limit_behavior():
     assert no_limit.percent_used(100) is None
 
 
-def test_budget_without_limit_ok(budget):
+def test_budget_without_limit_ok():
     no_limit = Budget("Food")
     assert no_limit.status(999999) == Status.OK
+
+def test_period_from_text():
+    assert Budget("Trip", 5000, "total").period == Period.TOTAL
+
+def test_unknown_period_raises():
+    with pytest.raises(ValueError):
+        Budget("Trip", 5000, "weekly")
+
+def test_period_validated_when_set_later():
+    b = Budget("Food")
+    with pytest.raises(ValueError):
+        b.period = "weekly"
 
 def test_percent_used_rounds_whole_number():
     b = Budget("Trip to Sharm", 5000, Period.TOTAL)
@@ -72,13 +91,19 @@ def test_to_dict_from_dict_preserves_data():
     assert restored.name == b.name
     assert restored.limit == b.limit
     assert restored.period == b.period
+
+def test_repr_check():
+    b = Budget("Trip to Sharm", 5000, Period.TOTAL)
     assert "Budget('Trip to Sharm', limit=5000, period=total)" in repr(b)
 
 
-def test_budget_with_same_id(budget):
-    other = Budget("Food",2000)
-    other.id = budget.id
-    assert other == budget
+
+def test_equal_pots_have_same_hash():
+    a = Budget("Food", 3000)
+    b = Budget.from_dict(a.to_dict())
+    assert a == b
+    assert hash(a) == hash(b)
+    assert len({a, b}) == 1
 
 def test_budget_with_not_same_id(budget):
     other = Budget("Food", 5000)

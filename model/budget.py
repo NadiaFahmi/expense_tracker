@@ -45,6 +45,15 @@ class Budget:
     def has_limit(self):
         return self.limit is not None
 
+    @property
+    def period(self):
+        return self._period
+
+    @period.setter
+    def period(self, value):
+        self._period = Period(value)
+
+
     def remaining(self, spent):
         if not self.has_limit:
             return None
@@ -58,10 +67,10 @@ class Budget:
     def status(self, spent):
         if not self.has_limit:
             return Status.OK
-        pct = (spent / self.limit) * 100
-        if pct < self.WARNING_AT * 100:
+        ratio  = spent / self.limit
+        if ratio  < self.WARNING_AT:
             return Status.OK
-        if pct <= 100:
+        if ratio  <= 1:
             return Status.WARNING
         return Status.OVER
 
