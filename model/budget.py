@@ -1,5 +1,7 @@
 from enum import StrEnum
-import uuid
+
+from model.entity import Entity
+
 
 class Period(StrEnum):
     MONTHLY = "monthly"
@@ -11,11 +13,11 @@ class Status(StrEnum):
     OVER = "over"
 
 
-class Budget:
+class Budget(Entity):
     WARNING_AT = 0.8
 
     def __init__(self, name, limit=None, period=Period.MONTHLY):
-        self.id = uuid.uuid4().hex
+        super().__init__()
         self.name = name
         self.period = Period(period)
         self.limit = limit
@@ -26,10 +28,7 @@ class Budget:
 
     @name.setter
     def name(self, value):
-        cleaned = value.strip() if isinstance(value, str) else ""
-        if not cleaned:
-            raise ValueError("Budget name cannot be empty.")
-        self._name = cleaned
+        self._name = self.clean_name(value, "Budget name")
 
     @property
     def limit(self):
@@ -94,13 +93,6 @@ class Budget:
             b.id = data["id"]
         return b
 
-    def __eq__(self, other):
-        if not isinstance(other, Budget):
-            return NotImplemented
-        return self.id == other.id
-
-    def __hash__(self):
-        return hash(self.id)
 
     def __repr__(self):
         return f"Budget({self.name!r}, limit={self.limit!r}, period={self.period.value})"
