@@ -50,6 +50,8 @@ class SavingsGoal(Entity):
         if value is None:
             self._deadline = None
             return
+        if isinstance(value, date):
+            value = value.isoformat()  # a date becomes "2027-06-30"
         if not isinstance(value, str):
             raise ValueError("Deadline must be in YYYY-MM-DD format.")
         try:
@@ -69,7 +71,7 @@ class SavingsGoal(Entity):
 
     def months_left(self, today):
         deadline = self.deadline
-        if self.deadline is None:
+        if deadline is None:
             return None
 
         months =(deadline.year - today.year) * 12 + (

@@ -19,7 +19,7 @@ class Budget(Entity):
     def __init__(self, name, limit=None, period=Period.MONTHLY):
         super().__init__()
         self.name = name
-        self.period = Period(period)
+        self.period = period
         self.limit = limit
 
     @property
