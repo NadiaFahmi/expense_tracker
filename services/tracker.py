@@ -1,5 +1,5 @@
-from datetime import date
 from model.budget import Period
+
 
 class ExpenseTracker:
     """Holds all transactions and answers questions about them."""
@@ -7,105 +7,100 @@ class ExpenseTracker:
     def __init__(self, transactions=None):
         self.transactions = list(transactions) if transactions else []
 
-    def _sum(self, transactions):
-        return sum((tx.amount for tx in transactions), 0)
+    # --- changing -----------------------------------------------------------
 
-    def _tx_date(self, tx):
-        raw = getattr(tx, "transaction_date", getattr(tx, "date", None))
-        if raw is None:
-            return None
-        if isinstance(raw, date):
-            return raw
-        return date.fromisoformat(raw)
+    def add(self, transaction):
+        self.transactions.append(transaction)
 
-    def transactions_for(
-            self,
-            *,
-            kind=None,
-            budget_id=None,
-            goal_id=None,
-            year=None,
-            month=None,
-    ):
-        result = []
-        for tx in self.transactions:
-            if kind is not None and tx.kind != kind:
-                continue
-            if budget_id is not None and tx.budget_id != budget_id:
-                continue
-            if goal_id is not None and tx.goal_id != goal_id:
-                continue
+    def remove(self, transaction_id):
+        """Remove and return the transaction with this id."""
+        for t in self.transactions:
+            if t.id == transaction_id:
+                self.transactions.remove(t)
+                return t
+        raise ValueError("Transaction not found.")
 
-            if year is not None or month is not None:
-                tx_date = self._tx_date(tx)
-                if tx_date is None:
-                    continue
-                if year is not None and tx_date.year != year:
-                    continue
-                if month is not None and tx_date.month != month:
-                    continue
+    def __len__(self):
+        return len(self.transactions)
 
-            result.append(tx)
-        return result
+    # --- finding ------------------------------------------------------------
 
-    def _period_filter(self, budget, year, month):
-        if budget.period == Period.TOTAL:
-            return {"year": None, "month": None}
-        return {"year": year, "month": month}
+    def transactions_for(self, *, kind=None, budget_id=None, goal_id=None,
+                         year=None, month=None):
+        """Return the transactions matching every filter that isn't None."""
+        prefix = self._date_prefix(year, month)
+        return [
+            t for t in self.transactions
+            if (kind is None or t.kind == kind)
+            and (budget_id is None or t.budget_id == budget_id)
+            and (goal_id is None or t.goal_id == goal_id)
+            and t.date.startswith(prefix)
+        ]
+
+    def newest_first(self):
+        """Return a new list, newest first. The original order is unchanged."""
+        return sorted(self.transactions, key=lambda t: t.date, reverse=True)
+
+    def for_month(self, year, month):
+        return self.transactions_for(year=year, month=month)
+
+    # --- monthly totals -----------------------------------------------------
 
     def total_income(self, year, month):
-        return self._sum(
-            self.transactions_for(kind="income", year=year, month=month)
-        )
+        return self._sum(self.transactions_for(kind="income", year=year, month=month))
 
     def total_expenses(self, year, month):
-        return self._sum(
-            self.transactions_for(kind="expense", year=year, month=month)
-        )
+        return self._sum(self.transactions_for(kind="expense", year=year, month=month))
 
     def total_savings(self, year, month):
-        return self._sum(
-            self.transactions_for(kind="saving", year=year, month=month)
-        )
+        return self._sum(self.transactions_for(kind="saving", year=year, month=month))
 
     def balance(self, year, month):
-        return (
-                self.total_income(year, month)
+        """What's left this month: income minus expenses minus savings."""
+        return (self.total_income(year, month)
                 - self.total_expenses(year, month)
-                - self.total_savings(year, month)
-        )
-
-    def spent(self, budget, year, month):
-        period_kw = self._period_filter(budget, year, month)
-        txs = self.transactions_for(
-            kind="expense",
-            budget_id=budget.id,
-            **period_kw,
-        )
-        return self._sum(txs)
-
-    def saved_for_goal(self, goal):
-        txs = self.transactions_for(kind="saving", goal_id=goal.id)
-        return self._sum(txs)
-
-    def left_to_spend(self, budget, year, month):
-        period_kw = self._period_filter(budget, year, month)
-        income = self._sum(
-            self.transactions_for(kind="income", budget_id=budget.id, **period_kw)
-        )
-        expenses = self._sum(
-            self.transactions_for(kind="expense", budget_id=budget.id, **period_kw)
-        )
-        savings = self._sum(
-            self.transactions_for(kind="saving", budget_id=budget.id, **period_kw)
-        )
-        return income - expenses - savings
+                - self.total_savings(year, month))
 
     def expenses_by_category(self, year, month):
         totals = {}
-        for tx in self.transactions_for(kind="expense", year=year, month=month):
-            key = tx.other_label if getattr(tx, "category", None) == "Other" and getattr(tx, "other_label",
-                                                                                         None) else tx.category
-            totals[key] = totals.get(key, 0) + tx.amount
+        for t in self.transactions_for(kind="expense", year=year, month=month):
+            name = t.display_category()
+            totals[name] = totals.get(name, 0) + t.amount
         return totals
-    
+
+    # --- pots and goals -----------------------------------------------------
+
+    def spent(self, budget, year, month):
+        """Expenses in this pot: this month, or all time for a 'total' pot."""
+        return self._pot_sum("expense", budget, year, month)
+
+    def left_to_spend(self, budget, year, month):
+        """The pot's income minus its expenses and savings."""
+        return (self._pot_sum("income", budget, year, month)
+                - self._pot_sum("expense", budget, year, month)
+                - self._pot_sum("saving", budget, year, month))
+
+    def saved_for_goal(self, goal):
+        """Everything ever saved towards this goal."""
+        return self._sum(self.transactions_for(kind="saving", goal_id=goal.id))
+
+    # --- helpers ------------------------------------------------------------
+
+    @staticmethod
+    def _sum(transactions):
+        return sum(t.amount for t in transactions)
+
+    @staticmethod
+    def _date_prefix(year, month):
+        """'2026-11' for a month, '2026' for a year, '' for no filter."""
+        if year is None:
+            return ""
+        if month is None:
+            return f"{year}"
+        return f"{year}-{month:02d}"
+
+    def _pot_sum(self, kind, budget, year, month):
+        if budget.period == Period.TOTAL:
+            year, month = None, None          # a total pot covers all time
+        return self._sum(self.transactions_for(
+            kind=kind, budget_id=budget.id, year=year, month=month))
