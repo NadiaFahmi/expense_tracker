@@ -4,7 +4,8 @@ from services.tracker import ExpenseTracker
 
 class BudgetManager:
     def __init__(self, tracker=None):
-        self.tracker = tracker or ExpenseTracker()
+        self.tracker = tracker if tracker is not None else ExpenseTracker()
+        # self.tracker = tracker or ExpenseTracker()
         self._budgets = {}      # {budget.id: budget}, like a primary-key index
         self._goals = {}        # {goal.id: goal}
 
@@ -47,7 +48,7 @@ class BudgetManager:
             goal = self._goals[tx.goal_id]
             if goal.budget_id != tx.budget_id:
                 raise ValueError("Goal does not belong to the transaction's budget pot.")
-        self.tracker.transactions.append(tx)
+        self.tracker.add(tx)
         return tx
 
     def remove_budget(self, budget_id):

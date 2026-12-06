@@ -131,7 +131,21 @@ def test_remove_budget_with_transactions_raises_and_unused_succeeds(populated_ma
     with pytest.raises(ValueError, match="Pot not found"):
         populated_manager.get_budget(unused_pot.id)
 
+def test_remove_pot_with_transactions_raises(populated_manager, sharm_pot):
+    with pytest.raises(ValueError, match="transactions"):
+        populated_manager.remove_budget(sharm_pot.id)
+
+
+def test_remove_pot_with_goal_raises(populated_manager, main_pot):
+    with pytest.raises(ValueError, match="goals"):
+        populated_manager.remove_budget(main_pot.id)
+
 # =====================
+
+def test_manager_keeps_the_tracker_it_was_given():
+    tracker = ExpenseTracker()
+    manager = BudgetManager(tracker)
+    assert manager.tracker is tracker
 
 def test_pot_summary_monthly_living_nov(populated_manager, main_pot):
     summary = populated_manager.pot_summary(main_pot, 2026, 11)

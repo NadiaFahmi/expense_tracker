@@ -11,6 +11,7 @@ class ExpenseTracker:
 
     def add(self, transaction):
         self.transactions.append(transaction)
+        # self.tracker.add(transaction)
 
     def remove(self, transaction_id):
         """Remove and return the transaction with this id."""
