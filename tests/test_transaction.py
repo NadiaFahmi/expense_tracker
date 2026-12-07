@@ -6,7 +6,7 @@ from model.transaction import Transaction
 def test_valid_expense():
     t = Transaction("expense", 100, "Shopping", budget_id="pot_main")
     assert t.kind == "expense"
-    assert t.amount == 100
+    assert t.amount == 100.00
     assert t.category == "Shopping"
     assert t.budget_id == "pot_main"
     assert t.goal_id is None

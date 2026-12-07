@@ -1,4 +1,5 @@
 from model.budget import Period
+from decimal import Decimal
 
 
 class ExpenseTracker:
@@ -11,7 +12,6 @@ class ExpenseTracker:
 
     def add(self, transaction):
         self.transactions.append(transaction)
-        # self.tracker.add(transaction)
 
     def remove(self, transaction_id):
         """Remove and return the transaction with this id."""
@@ -66,7 +66,7 @@ class ExpenseTracker:
         totals = {}
         for t in self.transactions_for(kind="expense", year=year, month=month):
             name = t.display_category()
-            totals[name] = totals.get(name, 0) + t.amount
+            totals[name] = totals.get(name, Decimal("0")) + t.amount
         return totals
 
     # --- pots and goals -----------------------------------------------------
@@ -89,7 +89,8 @@ class ExpenseTracker:
 
     @staticmethod
     def _sum(transactions):
-        return sum(t.amount for t in transactions)
+
+        return sum((t.amount for t in transactions), Decimal("0"))
 
     @staticmethod
     def _date_prefix(year, month):

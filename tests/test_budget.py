@@ -1,4 +1,5 @@
 import pytest
+from decimal import Decimal
 
 from model.budget import Budget, Period, Status
 
@@ -8,7 +9,7 @@ def budget():
 
 def test_budget_defaults_and_id(budget):
     assert budget.name == "Food"
-    assert budget.limit == 5000
+    assert budget.limit == Decimal("5000.00")
     assert budget.period == Period.MONTHLY
     assert budget.has_limit is True
     assert budget.id
@@ -94,7 +95,7 @@ def test_to_dict_from_dict_preserves_data():
 
 def test_repr_check():
     b = Budget("Trip to Sharm", 5000, Period.TOTAL)
-    assert "Budget('Trip to Sharm', limit=5000, period=total)" in repr(b)
+    assert "Budget('Trip to Sharm', limit=Decimal('5000.00'), period=total)" in repr(b)
 
 
 

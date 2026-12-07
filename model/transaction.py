@@ -1,5 +1,6 @@
 import uuid
 from datetime import date
+from model.money import to_money
 
 EXPENSE_CATEGORIES = ("Food", "Transport", "Bills", "Shopping", "Health", "Other")
 INCOME_CATEGORIES = ("Salary", "Gift", "Other")
@@ -18,6 +19,7 @@ class Transaction:
 
         if kind not in KINDS:
             raise ValueError(f"Kind must be one of: {', '.join(KINDS)}.")
+        amount = to_money(amount)
         if amount <= 0:
             raise ValueError("Amount must be positive.")
         if not budget_id or not str(budget_id).strip():
@@ -72,7 +74,7 @@ class Transaction:
     def to_dict(self):
         return {"id": self.id,
                 "kind": self.kind,
-                "amount": self.amount,
+                "amount": str(self.amount),
                 "category": self.category,
                 "other_label": self.other_label,
                 "date": self.date,

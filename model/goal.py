@@ -1,6 +1,7 @@
 
 from model.entity import Entity
 from datetime import date
+from model.money import to_money
 import math
 
 class SavingsGoal(Entity):
@@ -25,9 +26,11 @@ class SavingsGoal(Entity):
 
     @target.setter
     def target(self, value):
-        if value is None or value <= 0:
+        money_value = to_money(value)
+        if money_value <= 0:
             raise ValueError("Target must be positive.")
-        self._target = value
+        self._target = money_value
+
 
     @property
     def budget_id(self):
@@ -99,7 +102,7 @@ class SavingsGoal(Entity):
         return {
             "id": self.id,
             "name": self.name,
-            "target": self.target,
+            "target": str(self.target),
             "budget_id": self.budget_id,
             "deadline": self._deadline,
         }

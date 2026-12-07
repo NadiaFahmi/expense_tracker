@@ -1,4 +1,5 @@
 import pytest
+from decimal import Decimal
 
 from model.transaction import Transaction
 from services.tracker import ExpenseTracker
@@ -102,3 +103,15 @@ def test_empty_month(tracker):
     assert tracker.total_expenses(2026, 12) == 0
     assert tracker.balance(2026, 12) == 0
     assert tracker.expenses_by_category(2026, 12) == {}
+
+
+def test_money_adds_up_exactly():
+    tracker = ExpenseTracker([
+        make("expense", "0.10", "Food", "2026-11-01"),
+        make("expense", "0.20", "Food", "2026-11-02"),
+    ])
+    assert tracker.total_expenses(2026, 11) == Decimal("0.30")    # exact!
+
+
+def test_empty_total_is_decimal():
+    assert isinstance(ExpenseTracker().total_income(2026, 11), Decimal)

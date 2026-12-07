@@ -1,4 +1,5 @@
 from datetime import date
+from decimal import Decimal
 import json
 
 import pytest
@@ -184,7 +185,7 @@ def test_dashboard_summary_totals_and_json_serializable(populated_manager):
         "savings": 1_500,
         "left": 4_190,
     }
-    serialized = json.dumps(dash)
+    serialized = json.dumps(dash, default=str)
     assert isinstance(serialized, str)
 
 

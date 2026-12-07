@@ -102,3 +102,4 @@ def test_balance_subtracts_savings(tracker):
 def test_savings_are_not_spending(tracker):
     assert tracker.expenses_by_category(2026, 11) == {
         "Food": 2_000, "Transport": 510, "Hotel": 1_800}
+
