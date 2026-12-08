@@ -93,6 +93,30 @@ def test_two_transactions_get_different_ids():
     t2 = Transaction("income", 100, "Salary", budget_id="pot_main")
     assert t1.id != t2.id
 
+
+@pytest.mark.parametrize(
+    "bad_amount,match",
+    [
+        (True, None),
+        (False, None),
+        (None, None),
+        ("abc", "Invalid money value"),
+        ("", "Invalid money value"),
+        ("   ", "Invalid money value"),
+        (0, "positive"),
+        (-50, "positive"),
+    ],
+)
+def test_transaction_invalid_amount_raises_value_error(bad_amount, match):
+    with pytest.raises(ValueError, match=match):
+        Transaction(
+            kind="expense",
+            amount=bad_amount,
+            category="Shopping",
+            budget_id="pot_main",
+        )
+
+
 def test_to_dict_from_dict_preserves_data():
     transaction = Transaction(
         "saving",

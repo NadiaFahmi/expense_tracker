@@ -56,21 +56,27 @@ class Budget(Entity):
     def period(self, value):
         self._period = Period(value)
 
+    def _spent_money(self, spent):
+        if not self.has_limit:
+            return None
+        return to_money(spent)
 
     def remaining(self, spent):
-        if not self.has_limit:
+        spent_amount = self._spent_money(spent)
+        if spent_amount is None:
             return None
-        return self.limit - spent
+        return self.limit - spent_amount
 
     def percent_used(self, spent):
-        if not self.has_limit:
+        spent_amount = self._spent_money(spent)
+        if spent_amount is None:
             return None
-        return round((spent / self.limit) * 100)
+        return round((spent_amount / self.limit) * 100)
 
     def status(self, spent):
-        if not self.has_limit:
+        spent_amount = self._spent_money(spent)
+        if spent_amount is None:
             return Status.OK
-        spent_amount = to_money(spent)
         ratio  = spent_amount / self.limit
         if ratio  < self.WARNING_AT:
             return Status.OK
